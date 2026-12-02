@@ -173,9 +173,12 @@ def check_finetune_size(df: pd.DataFrame, epochs: int) -> None:
 
 # ------------------------------------------------------------------------------------------------ run helpers
 
-def validation_rows(n: int) -> int:
-    """Rows upstream's YMDataModule.setup holds out: n - int(n * 0.9)."""
-    return n - int(n * TRAIN_FRACTION)
+def row_counts(n: int) -> tuple[int, int]:
+    """(train, validation) rows of the split upstream's YMDataModule.setup draws from n rows: int(n * 0.9) and the rest.
+
+    The one place the split sizes come from: metrics.json, the sidecar and the datasets logged to the run all read it."""
+    n_train = int(n * TRAIN_FRACTION)
+    return n_train, n - n_train
 
 
 def split_indices(n: int) -> tuple[list[int], list[int]]:
@@ -183,9 +186,9 @@ def split_indices(n: int) -> tuple[list[int], list[int]]:
     import torch
     from torch.utils.data import random_split
 
-    n_train = int(n * TRAIN_FRACTION)
+    n_train, n_val = row_counts(n)
     train, valid = random_split(
-        list(range(n)), [n_train, n - n_train], generator=torch.Generator().manual_seed(VALIDATION_SEED)
+        list(range(n)), [n_train, n_val], generator=torch.Generator().manual_seed(VALIDATION_SEED)
     )
     return list(train.indices), list(valid.indices)
 
@@ -222,6 +225,8 @@ def module_argv(module: str, *args: str) -> list[str]:
     return [sys.executable, "-m", module, *args]
 
 
-def write_metrics_json(path: Path, best: dict, train_rows: int, val_rows: int, epochs: int) -> None:
+def write_metrics_json(path: Path, best: dict, n_rows: int, epochs: int) -> None:
+    """The built-in's metrics.json. `n_rows` is the whole dataset: train_rows and val_rows are the two sides of its split."""
     keys = ("epoch", "val_loss", "spearman_rho")
+    train_rows, val_rows = row_counts(n_rows)
     path.write_text(json.dumps({**{k: best[k] for k in keys if k in best}, "train_rows": train_rows, "val_rows": val_rows, "epochs": epochs}, indent=2))

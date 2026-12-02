@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 PRETRAINED = os.environ.get("ALPHABIND_PRETRAINED", "")
 
-pytestmark = pytest.mark.skipif(
+needs_checkpoint = pytest.mark.skipif(
     not PRETRAINED or not Path(PRETRAINED).is_file(),
     reason="set ALPHABIND_PRETRAINED to the pretrained AlphaBind checkpoint (see the Dockerfile for its source)",
 )
@@ -79,6 +79,7 @@ def env(tmp_path, monkeypatch):
     return tmp_path / "run"
 
 
+@needs_checkpoint
 def test_train_report_and_serve(env, monkeypatch, tmp_path):
     train_csv = _pairs_csv(tmp_path / "pairs.csv")
     for key, value in {"epochs": "2", "csvFile": str(train_csv), "sequenceColumn": "binder", "targetColumn": "antigen",
@@ -94,6 +95,8 @@ def test_train_report_and_serve(env, monkeypatch, tmp_path):
     assert any("val/spearman_rho" in m for m in metrics)
     roles = {json.loads(line)["role"]: json.loads(line)["rows"] for line in (env / "datasets.jsonl").read_text().splitlines()}
     assert roles == {"train": 21, "validation": 3}  # 24 rows, int(24 * 0.9) = 21 train
+    reported = json.loads((env / "metrics.json").read_text())
+    assert (reported["train_rows"], reported["val_rows"]) == (21, 3)  # the split, not the 24 rows in the file
 
     records = [json.loads(line) for line in (env / "checkpoints.jsonl").read_text().splitlines() if line.strip()]
     assert len(records) == 1
@@ -119,6 +122,17 @@ def test_train_report_and_serve(env, monkeypatch, tmp_path):
         capture_output=True, text=True, cwd=ROOT, check=False,
     )
     assert check.returncode == 0, check.stdout + check.stderr
+
+
+@pytest.mark.parametrize("n_rows, train_rows, val_rows", [(20, 18, 2), (24, 21, 3), (99, 89, 10), (100, 90, 10)])
+def test_metrics_json_reports_the_split_it_trained_on(tmp_path, n_rows, train_rows, val_rows):
+    import alphabind_port as ap
+
+    ap.write_metrics_json(tmp_path / "metrics.json", {"epoch": 3, "val_loss": 0.5, "spearman_rho": 0.1}, n_rows, 7)
+    reported = json.loads((tmp_path / "metrics.json").read_text())
+    assert (reported["train_rows"], reported["val_rows"]) == (train_rows, val_rows)
+    assert reported["train_rows"] + reported["val_rows"] == n_rows
+    assert (reported["epoch"], reported["epochs"]) == (3, 7)
 
 
 def test_validation_refuses_what_the_built_in_refuses():

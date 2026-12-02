@@ -127,8 +127,8 @@ def main() -> None:
         raise RuntimeError("the trainer wrote no validation metrics (metrics.csv has no val_loss): nothing to register")
     run_dir = tm.run_dir()
     shutil.copyfile(metrics_csv, run_dir / "training_metrics.csv")
-    n_val = ap.validation_rows(len(df))
-    ap.write_metrics_json(run_dir / "metrics.json", best, len(df), n_val, epochs)
+    n_train, n_val = ap.row_counts(len(df))
+    ap.write_metrics_json(run_dir / "metrics.json", best, len(df), epochs)
 
     # The rows trained and validated on: YMDataModule's random_split with generator seed 42, reproduced.
     train_idx, val_idx = ap.split_indices(len(df))
@@ -147,7 +147,7 @@ def main() -> None:
         "epochs": epochs,
         "learningRate": learning_rate,
         "bestEpoch": best["epoch"],
-        "trainRows": len(df) - n_val,
+        "trainRows": n_train,
         "valRows": n_val,
         "maxSequenceLength": ap.MAX_SEQ_LEN,
         "maxPairLength": ap.MAX_PAIR_LEN,

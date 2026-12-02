@@ -73,7 +73,8 @@ Only changes the platform forces, or that tracking needs:
   embedder, `weights_only=False`, a `.float()`), and the trainer is started through `alphabind_launch.py`, which only makes
   Lightning's CSV logger flush `metrics.csv` every step (default every 100) so the curves are live.
 - One checkpoint at the end of the run (see above) registers the model; the built-in uploaded `model.pt`, `training_metrics.csv`
-  and `metrics.json` from `out/`. The last two are still written to the run output.
+  and `metrics.json` from `out/`. The last two are still written to the run output. In `metrics.json`, `train_rows` is the rows the
+  model trained on (90%); the built-in wrote the whole file's row count under that name (`val_rows` is the same in both).
 - The column pickers become plain `text` inputs; `timeout_hours` is 24 (the maximum, as the built-in).
 
 ## Known defects, kept as they are (faithful port)

@@ -1,0 +1,2 @@
+# The vendored upstream package is not ours to reformat: lint everything else.
+extend-exclude = ["alphabind"]

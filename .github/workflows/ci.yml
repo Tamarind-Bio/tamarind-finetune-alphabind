@@ -1,0 +1,27 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: lint
+        run: uvx ruff check --line-length 120 .
+      - name: validate the custom-tool folder (local, no auth)
+        run: uvx --from tamarind-cli==0.7.1 tamarind --json custom-tools validate .
+      - name: unit and smoke tests (CPU, no Docker, no GPU; ESM-2 3B stood in by a small random model)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/alphabind_pretrained_checkpoint.pt" \
+            https://github.com/A-Alpha-Bio/alphabind/raw/15d2582fb0d5c39fb0d479120cf109cbc0a6a554/alphabind/models/alphabind_pretrained_checkpoint.pt
+          echo "29596d70685bc88e4b91e7721bdd2b0f4f1d2b699a38e620228b8ba7a6bb9c23  $RUNNER_TEMP/alphabind_pretrained_checkpoint.pt" | sha256sum -c -
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python --index-strategy unsafe-best-match \
+            --extra-index-url https://download.pytorch.org/whl/cpu \
+            torch "numpy<2" pandas==2.2.3 scipy==1.13.1 lightning==2.4.0 transformers==4.46.3 click tqdm python-dotenv pytest \
+            https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz
+          ALPHABIND_PRETRAINED="$RUNNER_TEMP/alphabind_pretrained_checkpoint.pt" .venv/bin/python -m pytest tests -q

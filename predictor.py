@@ -33,7 +33,7 @@ import alphabind_port as ap
         {"name": "targetColumn", "type": "text", "required": True, "displayName": "Target sequence column",
          "descr": "Column holding the target (antigen) amino-acid sequences."},
     ],
-    outputs={ap.SCORE_COLUMN: "number"},
+    outputs={"kd_pred": "number"},  # a literal: the build reads decorators without importing
 )
 class AlphaBindModel:
     def load(self, artifact_dir):

@@ -31,6 +31,11 @@ EMBED_BYTES_PER_RESIDUE = 2560 * 2
 MAX_EMBEDDING_BYTES = 25e9
 MAX_ROW_EPOCHS = 10_000_000     # ~11 h on an A10G, half of the 24 h limit; the cap that makes a default run fit
 SCORE_COLUMN = "kd_pred"
+# What the feature step adds to the training table: featurize_ppis_using_esm joins the embedding file path of each sequence on as
+# "<column>_a" and "<column>_alpha" (the column being "embedding_location"). A table that already has one of these makes pandas raise
+# "columns overlap but no suffix specified", after the embedding phase that takes most of the run's setup time. Training only: scoring
+# hands the model the two sequence lists and never joins the customer's columns.
+EMBEDDING_COLUMNS = ("embedding_location_a", "embedding_location_alpha")
 VALIDATION_SEED = 42            # YMDataModule's split seed
 TRAIN_FRACTION = 0.9            # YMDataModule.setup split_size
 
@@ -81,6 +86,12 @@ def validate_pairs(
     clashes = [c for c in wanted if c in df.columns and c not in mapping]
     if clashes:
         raise InputError(f"Your CSV has a column named {clashes[0]!r} that is not the one you mapped. Rename or remove it, or map it.")
+    reserved = [c for c in EMBEDDING_COLUMNS if need_kd and c in df.columns and c not in mapping]
+    if reserved:
+        raise InputError(
+            f"Your CSV has a column named {reserved[0]!r}, which AlphaBind's feature step adds to the table to hold the path of each "
+            "sequence's embedding, so training would fail after the embeddings were computed. Rename or remove it."
+        )
     if df.empty:
         raise InputError("The uploaded CSV has no rows.")
     df = df.rename(columns=mapping).reset_index(drop=True)

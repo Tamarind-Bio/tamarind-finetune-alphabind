@@ -22,7 +22,9 @@ EVQLVESGGGLVQPGGSLRLSCAAS...,MKTAYIAKQRQISFVK...,1.37
 refused with a message before any GPU time is spent): 20 or more rows; only amino-acid letters; each sequence 5 to 449
 residues and each pair at most 600 residues combined (use a linker such as (G4S)3 between heavy and light chains); one Kd
 per pair (no repeated pair); Kd finite, at most 65,504 in magnitude, and not a molar value (a nonzero value under 6.1e-5 in
-magnitude, like 1e-9, looks like molar Kd and is refused: give log10 nM, where 1e-9 M is 0).
+magnitude, like 1e-9, looks like molar Kd and is refused: give log10 nM, where 1e-9 M is 0). Training also refuses a CSV with
+a column named `embedding_location_a` or `embedding_location_alpha` (unless you map it as the sequence or Kd column): the feature
+step adds columns of those names, and the built-in failed on the clash only after the embeddings had been computed. Rename it.
 
 ## Settings
 
@@ -60,7 +62,7 @@ rules apply (without Kd). Models trained by this tool only; the pretrained Alpha
 
 ## Differences from the built-in Tamarind tool
 
-Only changes the platform forces, or that tracking needs:
+Changes the platform forces, that tracking needs, and one input check listed last:
 
 - **Disk.** The built-in had an 80 GiB pod volume and refused training sets whose embeddings exceed 40 GB. A custom tool's
   working volume is at most 50 GiB (`homeDiskGi`, set in `config.json`), so the limit here is **25 GB** of embeddings, about
@@ -76,6 +78,9 @@ Only changes the platform forces, or that tracking needs:
   and `metrics.json` from `out/`. The last two are still written to the run output. In `metrics.json`, `train_rows` is the rows the
   model trained on (90%); the built-in wrote the whole file's row count under that name (`val_rows` is the same in both).
 - The column pickers become plain `text` inputs; `timeout_hours` is 24 (the maximum, as the built-in).
+- One input check the built-in does not have: a training CSV with an unmapped column named `embedding_location_a` or
+  `embedding_location_alpha` is refused up front (the built-in's feature step raised `columns overlap` on it after the embedding
+  phase). Scoring is not affected: it never joins your columns, so they come back unchanged beside `kd_pred`.
 
 ## Known defects, kept as they are (faithful port)
 

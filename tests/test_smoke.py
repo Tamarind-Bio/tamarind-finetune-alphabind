@@ -151,9 +151,31 @@ def test_validation_refuses_what_the_built_in_refuses():
         (ok.iloc[[0, 0, *range(2, 20)]], "repeat"),
         (ok.head(5), "at least 20 rows"),
         (ok.assign(k="inf"), "missing or not numbers"),
+        # columns the feature step adds to the training table: a customer column of the same name breaks its join after the embeddings
+        (ok.assign(embedding_location_a="x"), "column named 'embedding_location_a'"),
+        (ok.assign(embedding_location_alpha="x"), "column named 'embedding_location_alpha'"),
     ]
     for frame, message in cases:
         with pytest.raises(ap.InputError, match=message):
             ap.validate_pairs(frame.copy(), "b", "t", "k", need_kd=True)
+    # only training joins them: scoring keeps the customer's column, and a column the customer MAPS to a sequence is renamed first
+    assert len(ap.validate_pairs(ok.assign(embedding_location_a="x"), "b", "t", None, need_kd=False)) == 20
+    assert len(ap.validate_pairs(ok.rename(columns={"b": "embedding_location_a"}), "embedding_location_a", "t", "k", need_kd=True)) == 20
     with pytest.raises(ap.InputError, match="row-epochs"):
         ap.check_finetune_size(ok.rename(columns={"b": "sequence_a", "t": "sequence_alpha"}), epochs=10**9)
+
+
+def test_reserved_embedding_columns_are_the_ones_the_feature_step_adds(tmp_path, monkeypatch):
+    import pandas as pd
+
+    import alphabind_port as ap
+    from alphabind.features import featurize_using_esm_2 as feat
+
+    # the real join of build_features, with the embedding itself stood in for: every sequence maps to {"embedding_location": path}
+    monkeypatch.setattr(feat, "featurize_using_esm2nv", lambda sequences, **kw: {s: {"embedding_location": f"{s}.npy"} for s in sequences})
+    pairs = pd.DataFrame({"sequence_a": ["ACDEF", "GHIKL"], "sequence_alpha": ["MNPQR", "STVWY"], "Kd": [1.0, 2.0]})
+    added = set(feat.featurize_ppis_using_esm(pairs.copy(), embedding_dir_path=tmp_path)) - set(pairs)
+    assert added == set(ap.EMBEDDING_COLUMNS)
+    for column in ap.EMBEDDING_COLUMNS:  # and a table that has one already is what fails, which validate_pairs now refuses first
+        with pytest.raises(ValueError, match="columns overlap"):
+            feat.featurize_ppis_using_esm(pairs.assign(**{column: "x"}), embedding_dir_path=tmp_path)

@@ -1,0 +1,18 @@
+{
+  "displayName": "AlphaBind antibody-antigen affinity (finetune)",
+  "description": "Finetunes the pretrained AlphaBind transformer (ESM-2 3B embeddings) on your binder-target pairs with measured log10 Kd (nM), and scores new pairs with the trained model.",
+  "gpuType": "L40S",
+  "memory": "32Gi",
+  "cpu": 4,
+  "homeDiskGi": 50,
+  "inputs": [
+    {"name": "csvFile", "type": "file", "extension": ["csv"], "required": true, "displayName": "Training data",
+     "descr": "CSV with one row per binder-target pair: the binder sequence, the target sequence and a measured binding affinity. Rows: 20 to 64,000 (100+ recommended). Up to 600 residues combined per row. For antibodies, use a linker between heavy/light chains (e.g. (G4S)3)."},
+    {"name": "sequenceColumn", "type": "text", "required": true, "displayName": "Binder sequence column",
+     "descr": "Column holding one amino-acid chain per binder: an scFv, a nanobody (VHH), or the heavy-chain variable domain alone if the light chain is fixed."},
+    {"name": "targetColumn", "type": "text", "required": true, "displayName": "Target sequence column",
+     "descr": "Column holding the target (antigen) amino-acid sequences."},
+    {"name": "KdColumn", "type": "text", "required": true, "displayName": "Kd column",
+     "descr": "Column holding the binding affinity as log10 Kd in nM (1e-9 M is 0; lower means a stronger binder), the scale AlphaBind was pretrained on."}
+  ]
+}

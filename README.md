@@ -103,7 +103,7 @@ licence MIT (Hugging Face model tag).
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python torch "numpy<2" pandas==2.2.3 scipy==1.13.1 lightning==2.4.0 transformers==4.46.3 \
   click tqdm python-dotenv pytest \
-  https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz
+  https://github.com/Tamarind-Bio/tamarind-cli/archive/c8aca7ebf7a488032334caa7f3eb719caeb75183.tar.gz
 # the 65 MB pretrained checkpoint (sha256 in the Dockerfile) is needed by the smoke test
 ALPHABIND_PRETRAINED=/path/to/alphabind_pretrained_checkpoint.pt .venv/bin/python -m pytest tests -q
 ```

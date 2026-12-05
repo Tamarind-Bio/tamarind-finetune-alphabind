@@ -108,6 +108,8 @@ def main() -> None:
         raise RuntimeError(f"{int(unembedded.sum())} row(s) were not embedded")
 
     # 2. Finetune the pretrained AlphaBind on them, following the trainer's metrics.csv while it runs.
+    # The weights this run actually trains, as upstream releases them; ESM-2 3B above only embeds (frozen, in `esmModel`).
+    tm.base_model("alphabind_pretrained_checkpoint.pt")
     model_file = work / "model.pt"
     clock = tm_track.StepClock()
     tailer = tm_track.CsvTailer(ap.metrics_csv_path(log_dir), METRIC_COLUMNS, step_column="step", clock=clock, poll_seconds=5.0).start()

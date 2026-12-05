@@ -4,7 +4,7 @@
 FROM pytorch/pytorch:2.4.1-cuda12.4-cudnn9-runtime
 
 RUN pip install --no-cache-dir \
-    https://github.com/Tamarind-Bio/tamarind-cli/archive/23aa8b33d5e0af24c53518a4eb9739329696eecf.tar.gz \
+    https://github.com/Tamarind-Bio/tamarind-cli/archive/c8aca7ebf7a488032334caa7f3eb719caeb75183.tar.gz \
     "numpy<2" pandas==2.2.3 scipy==1.13.1 lightning==2.4.0 transformers==4.46.3 click tqdm python-dotenv
 
 # ESM-2 3B (the AlphaBind embedder, ~11 GB fp32), from the public Hugging Face repo at a pinned revision. The repo was

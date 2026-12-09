@@ -7,12 +7,12 @@
   "homeDiskGi": 50,
   "inputs": [
     {"name": "csvFile", "type": "file", "extension": ["csv"], "required": true, "displayName": "Training data",
-     "descr": "CSV with one row per binder-target pair: the binder sequence, the target sequence and a measured binding affinity. Rows: 20 to 64,000 (100+ recommended). Up to 600 residues combined per row. For antibodies, use a linker between heavy/light chains (e.g. (G4S)3)."},
-    {"name": "sequenceColumn", "type": "text", "required": true, "displayName": "Binder sequence column",
-     "descr": "Column holding one amino-acid chain per binder: an scFv, a nanobody (VHH), or the heavy-chain variable domain alone if the light chain is fixed."},
-    {"name": "targetColumn", "type": "text", "required": true, "displayName": "Target sequence column",
-     "descr": "Column holding the target (antigen) amino-acid sequences."},
-    {"name": "KdColumn", "type": "text", "required": true, "displayName": "Kd column",
-     "descr": "Column holding the binding affinity as log10 Kd in nM (1e-9 M is 0; lower means a stronger binder), the scale AlphaBind was pretrained on."}
+     "descr": "CSV with one row per binder-target pair: the binder sequence, the target sequence and a measured binding affinity. Rows: 20 to 64,000 (100+ recommended). Up to 600 residues combined per row. For antibodies, use a linker between heavy/light chains (e.g. (G4S)3).", "example": "alphabind-finetune-example.csv"},
+    {"name": "sequenceColumn", "type": "column", "required": true, "displayName": "Binder sequence column",
+     "descr": "Column holding one amino-acid chain per binder: an scFv, a nanobody (VHH), or the heavy-chain variable domain alone if the light chain is fixed.", "example": "binder_sequence"},
+    {"name": "targetColumn", "type": "column", "required": true, "displayName": "Target sequence column",
+     "descr": "Column holding the target (antigen) amino-acid sequences.", "example": "target_sequence"},
+    {"name": "KdColumn", "type": "column", "required": true, "displayName": "Kd column",
+     "descr": "Column holding the binding affinity as log10 Kd in nM (1e-9 M is 0; lower means a stronger binder), the scale AlphaBind was pretrained on.", "example": "log10_kd_nM"}
   ]
 }
